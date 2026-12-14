@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import type { PublicSkill } from '@pg/shared'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useContent } from '../../content/context'
 import { headingSize, PAD_DEFAULT, SectionBackdrop, sectionAttrs, useSection } from '../../content/sections'
-import { EASE } from '../../lib/motion'
+import { igniteConstellation, pulseConstellation, staggerSkillRows } from '../../lib/constellation'
+import { EASE, useIsDesktop, useReducedMotion } from '../../lib/motion'
 import { Reveal, SectionLabel, SplitHeading } from '../ui/Reveal'
 
 // Technology constellation: each category is a cluster placed on an ellipse;
@@ -80,6 +81,31 @@ export function Skills() {
   }, [hover, links])
 
   const visible = (n: PublicSkill) => filter === 'All' || n.category === filter
+
+  // Anime.js: the constellation assembles itself once on first view (desktop),
+  // and the grouped list staggers in (phones and tablets). With reduced motion
+  // neither runs and everything is simply present.
+  const panel = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion()
+  const desktop = useIsDesktop()
+  useLayoutEffect(() => {
+    if (reduced) return
+    const el = desktop ? panel.current : list.current
+    if (!el) return
+    return desktop ? igniteConstellation(el) : staggerSkillRows(el)
+  }, [reduced, desktop, nodes])
+
+  // A filter click is answered by a wave through the matching skills.
+  const choose = (c: string) => {
+    setFilter(c)
+    if (!reduced && panel.current) pulseConstellation(panel.current, c)
+  }
+  const catIndex = (c: string) => skillCategories.indexOf(c)
+  const inCat = useMemo(() => {
+    const seen: Record<string, number> = {}
+    return Object.fromEntries(nodes.map((n) => [n.id, (seen[n.category] = (seen[n.category] ?? -1) + 1)]))
+  }, [nodes])
   const hovered = hover ? byName[hover] : null
 
   return (
@@ -111,7 +137,7 @@ export function Skills() {
                   key={c}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => setFilter(c)}
+                  onClick={() => choose(c)}
                   className={`relative rounded-full border px-4 py-2 font-mono text-[11px] tracking-wide transition-colors ${
                     on ? 'border-transparent text-ink' : 'border-line text-mute hover:border-line-2 hover:text-fg'
                   }`}
@@ -128,79 +154,95 @@ export function Skills() {
         </Reveal>
 
         {/* Constellation (laptop and up) */}
-        <Reveal y={40}>
-          <div className="relative mt-10 hidden overflow-hidden rounded-[28px] border border-line bg-ink-2/50 lg:block">
-            <div className="relative" style={{ aspectRatio: `${W}/${H}` }}>
-              <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" aria-hidden>
-                <defs>
-                  <radialGradient id="sk-halo">
-                    <stop offset="0" stopColor="#fff" stopOpacity=".12" />
-                    <stop offset="1" stopColor="#fff" stopOpacity="0" />
-                  </radialGradient>
-                </defs>
-                {/* Category spokes */}
-                {nodes.map((n) => {
-                  const c = centers[n.category]
-                  const show = visible(n)
-                  return (
-                    <line
-                      key={'s' + n.id}
-                      x1={c.x}
-                      y1={c.y}
-                      x2={n.x}
-                      y2={n.y}
-                      stroke={CAT_COLOR[n.category]}
-                      strokeOpacity={show ? (related && !related.has(n.name) ? 0.04 : 0.18) : 0.03}
-                      style={{ transition: 'stroke-opacity .4s' }}
-                    />
-                  )
-                })}
-                {/* Cross links */}
-                {links.map(([a, b]) => {
-                  const on = related ? related.has(a.name) && related.has(b.name) && (a.name === hover || b.name === hover) : false
-                  const show = visible(a) || visible(b)
-                  const mx = (a.x + b.x) / 2
-                  const my = (a.y + b.y) / 2 - 40
-                  return (
-                    <path
-                      key={a.id + '-' + b.id}
-                      d={`M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`}
-                      fill="none"
-                      stroke={on ? '#fff' : 'rgba(255,255,255,.14)'}
-                      strokeOpacity={show ? (on ? 0.9 : related ? 0.05 : 0.5) : 0.04}
-                      strokeWidth={on ? 1.4 : 0.8}
-                      className={on ? 'flow' : ''}
-                      style={{ transition: 'stroke-opacity .4s' }}
-                    />
-                  )
-                })}
-                {/* Category hubs */}
-                {skillCategories.map((c) => (
-                  <g key={c} transform={`translate(${centers[c].x} ${centers[c].y})`} opacity={filter === 'All' || filter === c ? 1 : 0.2} style={{ transition: 'opacity .4s' }}>
+        <div ref={panel} className="relative mt-10 hidden overflow-hidden rounded-[28px] border border-line bg-ink-2/50 lg:block">
+          <div className="relative" style={{ aspectRatio: `${W}/${H}` }}>
+            <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" aria-hidden>
+              <defs>
+                <radialGradient id="sk-halo">
+                  <stop offset="0" stopColor="#fff" stopOpacity=".12" />
+                  <stop offset="1" stopColor="#fff" stopOpacity="0" />
+                </radialGradient>
+              </defs>
+              {/* Category spokes */}
+              {nodes.map((n) => {
+                const c = centers[n.category]
+                const show = visible(n)
+                return (
+                  <line
+                    key={'s' + n.id}
+                    data-spoke
+                    data-cat={n.category}
+                    data-ci={catIndex(n.category)}
+                    data-ni={inCat[n.id]}
+                    data-d={Math.round(Math.hypot(n.x - W / 2, n.y - H / 2))}
+                    x1={c.x}
+                    y1={c.y}
+                    x2={n.x}
+                    y2={n.y}
+                    stroke={CAT_COLOR[n.category]}
+                    strokeOpacity={show ? (related && !related.has(n.name) ? 0.04 : 0.18) : 0.03}
+                    style={{ transition: 'stroke-opacity .4s' }}
+                  />
+                )
+              })}
+              {/* Cross links */}
+              {links.map(([a, b]) => {
+                const on = related ? related.has(a.name) && related.has(b.name) && (a.name === hover || b.name === hover) : false
+                const show = visible(a) || visible(b)
+                const mx = (a.x + b.x) / 2
+                const my = (a.y + b.y) / 2 - 40
+                return (
+                  <path
+                    key={a.id + '-' + b.id}
+                    data-link
+                    d={`M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`}
+                    fill="none"
+                    stroke={on ? '#fff' : 'rgba(255,255,255,.14)'}
+                    strokeOpacity={show ? (on ? 0.9 : related ? 0.05 : 0.5) : 0.04}
+                    strokeWidth={on ? 1.4 : 0.8}
+                    className={on ? 'flow' : ''}
+                    style={{ transition: 'stroke-opacity .4s' }}
+                  />
+                )
+              })}
+              {/* Category hubs */}
+              {skillCategories.map((c) => (
+                <g key={c} transform={`translate(${centers[c].x} ${centers[c].y})`} opacity={filter === 'All' || filter === c ? 1 : 0.2} style={{ transition: 'opacity .4s' }}>
+                  <g data-hub data-ci={catIndex(c)}>
                     <circle r="46" fill="url(#sk-halo)" />
                     <circle r="4" fill={CAT_COLOR[c]} />
                     <text y="22" textAnchor="middle" fontSize="10" letterSpacing="2" stroke="#0c0d12" strokeWidth="4" paintOrder="stroke" fill={CAT_COLOR[c]} fontFamily="JetBrains Mono, monospace">
                       {c.toUpperCase()}
                     </text>
                   </g>
-                ))}
-              </svg>
+                </g>
+              ))}
+            </svg>
 
-              {nodes.map((n, i) => {
-                const show = visible(n)
-                const faded = !show || (related !== null && !related.has(n.name))
-                return (
+            {nodes.map((n, i) => {
+              const show = visible(n)
+              const faded = !show || (related !== null && !related.has(n.name))
+              return (
+                <div
+                  key={n.id}
+                  data-node
+                  data-cat={n.category}
+                  data-ci={catIndex(n.category)}
+                  data-ni={inCat[n.id]}
+                  data-d={Math.round(Math.hypot(n.x - W / 2, n.y - H / 2))}
+                  data-dx={Math.round(centers[n.category].x - n.x)}
+                  data-dy={Math.round(centers[n.category].y - n.y)}
+                  className="absolute -translate-x-1/2 -translate-y-1/2"
+                  style={{ left: `${(n.x / W) * 100}%`, top: `${(n.y / H) * 100}%` }}
+                >
                   <motion.button
-                    key={n.id}
                     type="button"
                     onPointerEnter={() => setHover(n.name)}
                     onPointerLeave={() => setHover(null)}
                     onFocus={() => setHover(n.name)}
                     onBlur={() => setHover(null)}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[11px] backdrop-blur"
+                    className="block whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[11px] backdrop-blur"
                     style={{
-                      left: `${(n.x / W) * 100}%`,
-                      top: `${(n.y / H) * 100}%`,
                       borderColor: hover === n.name ? CAT_COLOR[n.category] : 'rgba(255,255,255,.1)',
                       background: hover === n.name ? 'rgba(16,18,24,.95)' : 'rgba(8,9,13,.75)',
                     }}
@@ -218,37 +260,37 @@ export function Skills() {
                     <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: CAT_COLOR[n.category] }} />
                     {n.name}
                   </motion.button>
-                )
-              })}
-            </div>
-
-            {/* Detail readout */}
-            <div className="pointer-events-none absolute bottom-5 left-5 w-72 rounded-2xl border border-line bg-ink/90 p-4 backdrop-blur" aria-live="polite">
-              <AnimatePresence mode="wait">
-                {hovered ? (
-                  <motion.div key={hovered.name} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: EASE }}>
-                    <div className="font-mono text-[10px] tracking-widest" style={{ color: CAT_COLOR[hovered.category] }}>
-                      {hovered.category.toUpperCase()}
-                    </div>
-                    <div className="mt-1 font-display text-xl font-semibold">{hovered.name}</div>
-                    <p className="mt-1 text-xs leading-relaxed text-mute">{hovered.note}</p>
-                  </motion.div>
-                ) : (
-                  <motion.p key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="font-mono text-[11px] text-dim">
-                    {skills.length} technologies · hover a node
-                  </motion.p>
-                )}
-              </AnimatePresence>
-            </div>
+                </div>
+              )
+            })}
           </div>
-        </Reveal>
+
+          {/* Detail readout */}
+          <div data-readout className="pointer-events-none absolute bottom-5 left-5 w-72 rounded-2xl border border-line bg-ink/90 p-4 backdrop-blur" aria-live="polite">
+            <AnimatePresence mode="wait">
+              {hovered ? (
+                <motion.div key={hovered.name} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: EASE }}>
+                  <div className="font-mono text-[10px] tracking-widest" style={{ color: CAT_COLOR[hovered.category] }}>
+                    {hovered.category.toUpperCase()}
+                  </div>
+                  <div className="mt-1 font-display text-xl font-semibold">{hovered.name}</div>
+                  <p className="mt-1 text-xs leading-relaxed text-mute">{hovered.note}</p>
+                </motion.div>
+              ) : (
+                <motion.p key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="font-mono text-[11px] text-dim">
+                  {skills.length} technologies · hover a node
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
 
         {/* Phones and tablets: clean, touch-friendly grouped list */}
-        <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:hidden">
+        <div ref={list} className="mt-10 grid gap-8 sm:grid-cols-2 lg:hidden">
           {skillCategories
             .filter((c) => filter === 'All' || filter === c)
             .map((c) => (
-              <div key={c}>
+              <div key={c} data-skill-group>
                 <div className="font-mono text-[10px] tracking-widest" style={{ color: CAT_COLOR[c] }}>
                   {c.toUpperCase()}
                 </div>

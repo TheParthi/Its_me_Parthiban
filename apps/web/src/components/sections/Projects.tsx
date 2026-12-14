@@ -10,6 +10,7 @@ import { headingSize, PAD_DEFAULT, SectionBackdrop, sectionAttrs, useSection } f
 import { track } from '../../lib/analytics'
 import { EASE, isReducedMotion, useReducedMotion } from '../../lib/motion'
 import { gsap, ScrollTrigger } from '../../lib/scroll'
+import { projectMotion, useAnime } from '../../lib/sections'
 import { DeliveryPreview } from '../previews/DeliveryPreview'
 import { ImagePreview } from '../previews/ImagePreview'
 import { MobilityPreview } from '../previews/MobilityPreview'
@@ -44,6 +45,7 @@ function ProjectRow({ project, index, flip, onOpen }: { project: PublicProject; 
   const frame = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const link = primaryLink(project)
+  const row = useAnime<HTMLElement>(projectMotion, [project.slug])
 
   // Cinematic entrance: the preview unmasks from an inset clip as it scrolls in.
   useEffect(() => {
@@ -66,16 +68,18 @@ function ProjectRow({ project, index, flip, onOpen }: { project: PublicProject; 
 
   return (
     <article
+      ref={row}
       className="group/row relative grid items-center gap-8 lg:grid-cols-12 lg:gap-12"
       aria-labelledby={`p-${project.slug}`}
       onPointerEnter={() => void loadModal()}
     >
       {/* Preview */}
-      <div className={`lg:col-span-8 ${flip ? 'lg:order-2' : ''}`}>
+      <div className={`lg:col-span-8 [perspective:1400px] ${flip ? 'lg:order-2' : ''}`}>
         <button
           type="button"
           onClick={onOpen}
-          className="group relative block w-full text-left"
+          data-tilt
+          className="group relative block w-full text-left [transform-style:preserve-3d]"
           aria-label={`Explore ${project.title}`}
           data-cursor="view"
         >
@@ -83,6 +87,12 @@ function ProjectRow({ project, index, flip, onOpen }: { project: PublicProject; 
             <div className="h-full w-full transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.035]">
               <Preview project={project} />
             </div>
+            {/* Light that follows the cursor across the tilted card */}
+            <div
+              data-glare
+              aria-hidden
+              className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 [background:radial-gradient(520px_circle_at_var(--gx,50%)_var(--gy,50%),rgba(255,255,255,.13),transparent_60%)]"
+            />
             {/* Hover reveal: extra technical detail slides up */}
             <div className="absolute inset-x-0 bottom-0 translate-y-full bg-gradient-to-t from-ink via-ink/90 to-transparent p-5 pt-16 transition-transform duration-700 ease-out-expo group-hover:translate-y-0 group-focus-visible:translate-y-0">
               <div className="flex flex-wrap items-end justify-between gap-4">
@@ -109,6 +119,8 @@ function ProjectRow({ project, index, flip, onOpen }: { project: PublicProject; 
             className="pointer-events-none absolute -top-16 select-none font-display text-[9rem] font-bold leading-none tracking-tighter text-transparent opacity-40 [-webkit-text-stroke:1px_rgba(255,255,255,.12)] lg:-top-28 lg:text-[12rem]"
             style={flip ? { right: 0 } : { left: -8 }}
             aria-hidden
+            data-index
+            key={index}
           >
             {index}
           </div>
@@ -298,7 +310,7 @@ export function Projects() {
           <Reveal className="self-end lg:col-span-4 lg:col-start-9">
             <p className="text-[15px] leading-relaxed text-mute">
               {view.description ||
-                'Five projects, from five apps live on Google Play and a full-stack web platform to research on the edge. Browse the real store screenshots, or open a project for the architecture and the hard parts.'}
+                'Six projects, from five apps live on Google Play and two full-stack web products to research on the edge. Browse the real store screenshots, or open a project for the architecture and the hard parts.'}
             </p>
           </Reveal>
         </div>

@@ -5,6 +5,7 @@ import { headingSize, PAD_DEFAULT, SectionBackdrop, sectionAttrs, useSection } f
 import { buildTimeline, type Milestone } from '../../content/timeline'
 import { isReducedMotion, useReducedMotion } from '../../lib/motion'
 import { gsap } from '../../lib/scroll'
+import { experienceMotion, useAnime } from '../../lib/sections'
 import { Reveal, SectionLabel, SplitHeading } from '../ui/Reveal'
 
 // Legend order; kinds not present in the timeline are not listed.
@@ -28,6 +29,7 @@ export function Experience() {
   const line = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const items = useMemo(() => buildTimeline(bundle), [bundle])
+  const root = useAnime<HTMLElement>(experienceMotion, [items])
   const kinds = useMemo(() => {
     const present = new Map<string, Milestone>()
     items.forEach((m) => present.has(m.kind) || present.set(m.kind, m))
@@ -60,7 +62,7 @@ export function Experience() {
   }, [reduced, items])
 
   return (
-    <section id="experience" className="sec-y relative px-5 sm:px-8" {...sectionAttrs(view, PAD_DEFAULT)}>
+    <section ref={root} id="experience" className="sec-y relative px-5 sm:px-8" {...sectionAttrs(view, PAD_DEFAULT)}>
       <SectionBackdrop view={view} />
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-10 lg:grid-cols-12">
@@ -91,11 +93,12 @@ export function Experience() {
             <ol className="space-y-4">
               {items.map((m, i) => (
                 <li key={m.id} data-milestone className="relative pl-10">
+                  <span data-ring className="absolute left-0 top-7 h-[15px] w-[15px] rounded-full border border-cyan opacity-0" aria-hidden />
                   <span data-dot className="absolute left-0 top-7 h-[15px] w-[15px] rounded-full border-2 border-ink bg-ink-3 ring-1 ring-line-2" aria-hidden />
                   <Reveal delay={Math.min(i * 0.03, 0.15)}>
                     <div className="group rounded-2xl border border-transparent p-5 transition-colors duration-500 hover:border-line hover:bg-ink-2/60">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                        <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-wide ${kindStyle(m)}`}>{m.kind}</span>
+                        <span data-badge className={`rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-wide ${kindStyle(m)}`}>{m.kind}</span>
                         {m.date && <span className="font-mono text-[11px] text-dim">{m.date}</span>}
                       </div>
                       <h3 className="mt-3 font-display text-2xl font-semibold tracking-tight">
@@ -106,7 +109,7 @@ export function Experience() {
                       {m.points.length > 0 && (
                         <ul className="mt-4 space-y-2">
                           {m.points.map((p) => (
-                            <li key={p} className="relative pl-4 text-sm leading-relaxed text-fg/80 before:absolute before:left-0 before:top-[0.6em] before:h-px before:w-2 before:bg-cyan">
+                            <li key={p} data-bullet className="relative pl-4 text-sm leading-relaxed text-fg/80 before:absolute before:left-0 before:top-[0.6em] before:h-px before:w-2 before:bg-cyan">
                               {p}
                             </li>
                           ))}

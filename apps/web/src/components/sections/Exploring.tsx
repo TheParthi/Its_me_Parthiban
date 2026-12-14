@@ -1,16 +1,17 @@
-import { motion } from 'framer-motion'
 import { useContent } from '../../content/context'
 import { SectionBackdrop, sectionAttrs, useSection } from '../../content/sections'
 import { SectionLabel } from '../ui/Reveal'
-import { EASE } from '../../lib/motion'
+import { exploringMotion, useAnime } from '../../lib/sections'
 
 export function Exploring() {
   const { bundle } = useContent()
   const view = useSection('exploring')
   const exploring = bundle.profile.exploring
   const loop = [...exploring, ...exploring]
+  const root = useAnime<HTMLElement>(exploringMotion, [exploring])
   return (
     <section
+      ref={root}
       id="exploring"
       className="sec-y relative overflow-hidden border-y border-line"
       {...sectionAttrs(view, { pt: '6rem', pb: '6rem', ptMd: '8rem', pbMd: '8rem' })}
@@ -40,14 +41,10 @@ export function Exploring() {
         </div>
 
         {/* A horizontal "learning track": each topic is a station on the line. */}
-        <ol className="relative mt-14 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        <ol data-explore className="relative mt-14 grid gap-px [perspective:1200px] overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
           {exploring.map((e, i) => (
-            <motion.li
+            <li
               key={e.topic + i}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-10% 0px' }}
-              transition={{ duration: 0.8, ease: EASE, delay: (i % 3) * 0.08 }}
               className="group relative bg-ink p-6 transition-colors duration-500 hover:bg-ink-2"
             >
               <div className="flex items-center gap-3 font-mono text-[10px] tracking-widest text-dim">
@@ -59,7 +56,7 @@ export function Exploring() {
               </div>
               <h3 className="mt-5 font-display text-xl font-medium tracking-tight">{e.topic}</h3>
               <p className="mt-2 text-sm leading-relaxed text-mute">{e.note}</p>
-            </motion.li>
+            </li>
           ))}
         </ol>
       </div>

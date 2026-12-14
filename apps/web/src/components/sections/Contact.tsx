@@ -8,6 +8,7 @@ import { headingSize, SectionBackdrop, sectionAttrs, useSection } from '../../co
 import { track } from '../../lib/analytics'
 import { EASE } from '../../lib/motion'
 import { GitHubIcon, LinkedInIcon } from '../ui/Icons'
+import { contactMotion, useAnime } from '../../lib/sections'
 import { Magnetic } from '../ui/Magnetic'
 import { SectionLabel, SplitHeading } from '../ui/Reveal'
 
@@ -156,6 +157,8 @@ export function Contact() {
     setOpened(true)
   }
 
+  const root = useAnime<HTMLElement>(contactMotion)
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(profile.email)
@@ -168,6 +171,7 @@ export function Contact() {
 
   return (
     <section
+      ref={root}
       id="contact"
       className="sec-y relative overflow-hidden px-5 sm:px-8"
       {...sectionAttrs(view, { pt: '8rem', pb: '5rem', ptMd: '11rem', pbMd: '5rem' })}
@@ -235,6 +239,7 @@ export function Contact() {
                     download={l.download || undefined}
                     data-ev={l.ev}
                     data-ev-target="contact"
+                    data-tile
                     className="group flex h-full flex-col justify-between gap-8 bg-ink p-4 transition-colors hover:bg-ink-2"
                   >
                     <span className="text-mute transition-colors group-hover:text-fg">{l.icon}</span>
@@ -255,6 +260,16 @@ export function Contact() {
             className="relative rounded-[28px] border border-line bg-ink-2/60 p-6 backdrop-blur sm:p-10 lg:col-span-6 lg:col-start-7"
             aria-describedby="form-note"
           >
+            {/* A line of light traces the form once when it comes into view. */}
+            <svg data-trace aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible opacity-0">
+              <defs>
+                <linearGradient id="contact-trace" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#8B5CF6" />
+                  <stop offset="1" stopColor="#00E5FF" />
+                </linearGradient>
+              </defs>
+              <rect x="1" y="1" rx="27" fill="none" stroke="url(#contact-trace)" strokeWidth="2" strokeLinecap="round" />
+            </svg>
             {useApi && (
               // Honeypot: invisible to people and assistive tech; bots fill it in.
               <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">

@@ -5,6 +5,7 @@ import { useContent } from '../../content/context'
 import { safeHref } from '../../content/format'
 import { headingSize, PAD_DEFAULT, SectionBackdrop, sectionAttrs, useSection } from '../../content/sections'
 import { EASE, useReducedMotion } from '../../lib/motion'
+import { aboutMotion, useAnime } from '../../lib/sections'
 import { Reveal, SectionLabel, SplitHeading } from '../ui/Reveal'
 
 /**
@@ -142,9 +143,11 @@ export function About() {
   const view = useSection('about')
   const edu = bundle.education[0]
   const degree = edu ? [edu.degree, edu.field].filter(Boolean).join(' ') : ''
+  const root = useAnime<HTMLElement>(aboutMotion, [bundle])
+  const lead = view.description || about.lead
 
   return (
-    <section id="about" className="sec-y relative px-5 sm:px-8" {...sectionAttrs(view, PAD_DEFAULT)}>
+    <section ref={root} id="about" className="sec-y relative px-5 sm:px-8" {...sectionAttrs(view, PAD_DEFAULT)}>
       <SectionBackdrop view={view} />
       <div className="mx-auto max-w-7xl">
         <SectionLabel index={view.index}>{view.eyebrow || 'Identity'}</SectionLabel>
@@ -157,8 +160,8 @@ export function About() {
             />
             {(view.description || about.lead) && (
               <Reveal delay={0.1}>
-                <p className="mt-12 font-display text-[clamp(1.4rem,2.5vw,2.1rem)] font-normal leading-[1.3] tracking-tight text-fg/90">
-                  {view.description || about.lead}
+                <p key={lead} data-lead className="mt-12 font-display text-[clamp(1.4rem,2.5vw,2.1rem)] font-normal leading-[1.3] tracking-tight text-fg/90">
+                  {lead}
                 </p>
               </Reveal>
             )}
@@ -171,7 +174,7 @@ export function About() {
             </div>
 
             {about.facts.length > 0 && <Reveal delay={0.2}>
-              <dl className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
+              <dl data-facts className="mt-14 grid grid-cols-2 gap-px overflow-hidden [perspective:900px] rounded-2xl border border-line bg-line sm:grid-cols-4">
                 {about.facts.map((f) => (
                   <div key={f.k} className="bg-ink p-4">
                     <dt className="eyebrow !text-[10px]">{f.k}</dt>
@@ -204,6 +207,7 @@ export function About() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-10% 0px' }}
               transition={{ duration: 0.9, ease: EASE, delay: i * 0.08 }}
+              data-principle
               className="group relative grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-2 overflow-hidden border-b border-line py-8 sm:grid-cols-[80px_1fr_1fr] md:py-10"
               tabIndex={0}
             >

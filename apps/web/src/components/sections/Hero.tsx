@@ -8,6 +8,7 @@ import { EASE, useCanRender3D, useReducedMotion } from '../../lib/motion'
 import { scrollToId } from '../../lib/scroll'
 import { CoreFallback } from '../three/CoreFallback'
 import { Button } from '../ui/Button'
+import { DotField } from '../ui/DotField'
 
 const CoreScene = lazy(() => import('../three/CoreScene'))
 
@@ -65,7 +66,7 @@ export function Hero() {
   return (
     <section ref={ref} id="home" data-bg={view.background} className="relative isolate flex min-h-[100svh] items-center overflow-hidden pb-24 pt-32">
       {/* Ambient light and grid */}
-      <div aria-hidden data-deco className="bg-grid absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(ellipse_70%_60%_at_60%_40%,#000_20%,transparent_75%)]" />
+      <DotField />
       <div aria-hidden data-deco className="absolute -right-40 top-10 -z-10 h-[620px] w-[620px] rounded-full bg-violet/20 blur-[140px]" />
       <div aria-hidden data-deco className="absolute -left-40 bottom-0 -z-10 h-[420px] w-[420px] rounded-full bg-cyan/10 blur-[140px]" />
       <SectionBackdrop view={view} />

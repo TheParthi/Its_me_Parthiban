@@ -264,4 +264,42 @@ showcases.push({
   ],
 })
 
+showcases.push({
+  projectId: 'landed',
+  eyebrow: 'Web product · Live on AWS',
+  headline: 'See your resume the way a hiring system reads it.',
+  summary:
+    'A free resume checker and job search for India: upload a resume, see what was read, score it, match it against a real job post and rebuild it. The screens below were captured from the live site using a made-up sample resume.',
+  accent: '#C8F135',
+  stats: [
+    { value: '8 steps', label: 'Guided journey' },
+    { value: '56', label: 'Resume templates' },
+    { value: 'FastAPI', label: 'Python API' },
+    { value: 'Live', label: 'AWS, Sydney' },
+  ],
+  apps: [
+    {
+      id: 'landed-web',
+      name: 'Landed',
+      audience: 'Website',
+      kind: 'web',
+      dir: 'landed',
+      meta: 'React · FastAPI · Groq + Gemini',
+      links: [
+        { label: 'Open the live site', sub: 'landedai.duckdns.org', href: 'https://landedai.duckdns.org' },
+        { label: 'Source code', sub: 'GitHub', href: 'https://github.com/TheParthi/ats-resume-rag' },
+      ],
+      ui: [
+        { file: 'hero.webp', caption: 'Home — free resume checker and job search, no sign-up' },
+        { file: 'ats.webp', caption: 'ATS analysis — two scores with their formulas, beside the text that was read' },
+        { file: 'match.webp', caption: 'Job match — each requirement marked matched, unverified or missing' },
+        { file: 'templates.webp', caption: '56 templates, each set on a real A4 page' },
+        { file: 'builder.webp', caption: 'Resume builder with a live page preview' },
+        { file: 'jobs.webp', caption: 'Job search across live boards, ranked by the resume' },
+      ],
+      shots: [],
+    },
+  ],
+})
+
 export const showcaseFor =(projectId: string) => showcases.find((s) => s.projectId === projectId)

@@ -3,6 +3,7 @@ import { useContent } from '../../content/context'
 import { safeHref } from '../../content/format'
 import { useNavItems } from '../../content/sections'
 import { scrollToId } from '../../lib/scroll'
+import { footerMotion, useAnime } from '../../lib/sections'
 import { GitHubIcon, LinkedInIcon, Monogram } from '../ui/Icons'
 import { Magnetic } from '../ui/Magnetic'
 
@@ -12,14 +13,15 @@ export function Footer() {
   const navItems = useNavItems()
   const github = safeHref(profile.links.github)
   const linkedin = safeHref(profile.links.linkedin)
+  const root = useAnime<HTMLElement>(footerMotion, [profile.fullName])
   return (
-    <footer className="relative border-t border-line px-5 pb-10 pt-16 sm:px-8">
+    <footer ref={root} className="relative border-t border-line px-5 pb-10 pt-16 sm:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-12 md:grid-cols-[1.4fr_1fr_auto]">
           <div className="flex items-start gap-4">
             <Monogram size={48} />
             <div>
-              <div className="font-display text-xl font-semibold">{profile.fullName}</div>
+              <div key={profile.fullName} data-footer-name className="font-display text-xl font-semibold">{profile.fullName}</div>
               <p className="mt-1 text-sm text-mute">Designed and engineered with curiosity.</p>
             </div>
           </div>

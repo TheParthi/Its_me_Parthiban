@@ -1,6 +1,7 @@
 import { motion, type HTMLMotionProps } from 'framer-motion'
-import type { ReactNode } from 'react'
-import { EASE } from '../../lib/motion'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { scrambleOnView } from '../../lib/dotfield'
+import { EASE, useReducedMotion } from '../../lib/motion'
 
 interface RevealProps extends HTMLMotionProps<'div'> {
   children: ReactNode
@@ -57,11 +58,26 @@ export function SplitHeading({
 }
 
 export function SectionLabel({ index, children }: { index: string; children: ReactNode }) {
+  const label = useRef<HTMLSpanElement>(null)
+  const reduced = useReducedMotion()
+  const text = typeof children === 'string' ? children : null
+  // Plain-text labels shuffle into place once (Anime.js). The key remounts the
+  // span when the text changes, because the effect rewrites its contents.
+  useEffect(() => {
+    if (reduced || !text || !label.current) return
+    return scrambleOnView(label.current)
+  }, [reduced, text])
   return (
     <div className="eyebrow flex items-center gap-3">
       <span className="text-cyan">{index}</span>
       <span className="h-px w-10 bg-line-2" />
-      <span>{children}</span>
+      {text ? (
+        <span key={text} ref={label} aria-label={text}>
+          {text}
+        </span>
+      ) : (
+        <span>{children}</span>
+      )}
     </div>
   )
 }
