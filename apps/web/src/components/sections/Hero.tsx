@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useContent } from '../../content/context'
 import { resumeHref } from '../../content/format'
 import { headingSize, SectionBackdrop, useSection } from '../../content/sections'
-import { EASE, useCanRender3D, useReducedMotion } from '../../lib/motion'
+import { EASE, useCanRender3D, useLowPerf, useReducedMotion } from '../../lib/motion'
 import { scrollToId } from '../../lib/scroll'
 import { CoreFallback } from '../three/CoreFallback'
 import { Button } from '../ui/Button'
@@ -15,10 +15,23 @@ const CoreScene = lazy(() => import('../three/CoreScene'))
 function RotatingRole({ roles }: { roles: string[] }) {
   const [i, setI] = useState(0)
   const reduced = useReducedMotion()
+  // Animating a blur filter per letter is costly; weak devices keep the slide and fade.
+  const low = useLowPerf()
+  const blur = (px: number) => (low ? {} : { filter: `blur(${px}px)` })
   useEffect(() => {
     if (reduced || roles.length < 2) return
-    const t = setInterval(() => setI((n) => (n + 1) % roles.length), 3200)
-    return () => clearInterval(t)
+    // The role only changes while the hero is on screen and the tab is visible.
+    let onScreen = true
+    const hero = document.getElementById('home')
+    const io = new IntersectionObserver(([e]) => (onScreen = !!e?.isIntersecting))
+    if (hero) io.observe(hero)
+    const t = setInterval(() => {
+      if (onScreen && !document.hidden) setI((n) => (n + 1) % roles.length)
+    }, 3200)
+    return () => {
+      clearInterval(t)
+      io.disconnect()
+    }
   }, [reduced, roles.length])
   const role = roles[i % roles.length] ?? ''
 
@@ -31,9 +44,9 @@ function RotatingRole({ roles }: { roles: string[] }) {
             <motion.span
               key={j}
               className="inline-block"
-              initial={{ y: '110%', opacity: 0, filter: 'blur(6px)' }}
-              animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }}
-              exit={{ y: '-110%', opacity: 0, filter: 'blur(6px)', transition: { duration: 0.28, ease: EASE, delay: j * 0.006 } }}
+              initial={{ y: '110%', opacity: 0, ...blur(6) }}
+              animate={{ y: 0, opacity: 1, ...blur(0) }}
+              exit={{ y: '-110%', opacity: 0, ...blur(6), transition: { duration: 0.28, ease: EASE, delay: j * 0.006 } }}
               transition={{ duration: 0.55, ease: EASE, delay: j * 0.018 }}
             >
               {ch === ' ' ? ' ' : ch}
@@ -187,11 +200,8 @@ export function Hero() {
       >
         SCROLL
         <span className="relative flex h-10 w-px overflow-hidden bg-line">
-          <motion.span
-            className="absolute left-0 top-0 h-3 w-px bg-cyan"
-            animate={{ y: [-12, 40] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-          />
+          {/* CSS loop, so it pauses with the rest of the hero once scrolled away. */}
+          <span className="scroll-cue absolute left-0 top-0 h-3 w-px bg-cyan" />
         </span>
       </motion.button>
     </section>

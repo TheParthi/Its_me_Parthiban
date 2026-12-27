@@ -19,6 +19,8 @@ import { useContent } from './content/context'
 import { sectionViews } from './content/sections'
 import { startAnalytics } from './lib/analytics'
 import { useForcedReducedMotion } from './lib/motion'
+import { pauseOffscreenAnimations } from './lib/offscreen'
+import { startFrameProbe } from './lib/perf'
 import { startSmoothScroll } from './lib/scroll'
 
 // Default narrative: introduction → identity → projects → engineering →
@@ -56,6 +58,8 @@ function Page() {
   const { bundle } = useContent()
   const views = sectionViews(bundle)
   const showFooter = views.some((v) => v.type === 'footer')
+  const layoutKey = views.map((v) => v.type).join(',')
+  useEffect(() => pauseOffscreenAnimations(), [layoutKey, showFooter])
   return (
     <>
       <Atmosphere />
@@ -80,6 +84,7 @@ export default function App() {
   // Smooth scrolling is skipped entirely when motion is reduced.
   useEffect(() => startSmoothScroll(), [forcedReduced])
   useEffect(() => startAnalytics(), [])
+  useEffect(() => startFrameProbe(), [])
 
   return (
     <MotionConfig reducedMotion={forcedReduced ? 'always' : 'user'}>

@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useContent } from '../../content/context'
 import { headingSize, PAD_DEFAULT, SectionBackdrop, sectionAttrs, useSection } from '../../content/sections'
 import { igniteConstellation, pulseConstellation, staggerSkillRows } from '../../lib/constellation'
-import { EASE, useIsDesktop, useReducedMotion } from '../../lib/motion'
+import { EASE, useIsDesktop, useLowPerf, useReducedMotion } from '../../lib/motion'
 import { Reveal, SectionLabel, SplitHeading } from '../ui/Reveal'
 
 // Technology constellation: each category is a cluster placed on an ellipse;
@@ -89,6 +89,7 @@ export function Skills() {
   const list = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const desktop = useIsDesktop()
+  const low = useLowPerf()
   useLayoutEffect(() => {
     if (reduced) return
     const el = desktop ? panel.current : list.current
@@ -235,13 +236,20 @@ export function Skills() {
                   className="absolute -translate-x-1/2 -translate-y-1/2"
                   style={{ left: `${(n.x / W) * 100}%`, top: `${(n.y / H) * 100}%` }}
                 >
+                  {/* The idle bob is a CSS animation on its own wrapper: it runs on the
+                      compositor and pauses off-screen, instead of a JS spring writing
+                      30+ inline styles every frame. */}
+                  <span
+                    className="skill-bob block"
+                    style={{ ['--bob' as string]: `${i % 2 ? -4 : 4}px`, animationDuration: `${5 + (i % 5)}s` }}
+                  >
                   <motion.button
                     type="button"
                     onPointerEnter={() => setHover(n.name)}
                     onPointerLeave={() => setHover(null)}
                     onFocus={() => setHover(n.name)}
                     onBlur={() => setHover(null)}
-                    className="block whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[11px] backdrop-blur"
+                    className={`block whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[11px] ${low ? '' : 'backdrop-blur'}`}
                     style={{
                       borderColor: hover === n.name ? CAT_COLOR[n.category] : 'rgba(255,255,255,.1)',
                       background: hover === n.name ? 'rgba(16,18,24,.95)' : 'rgba(8,9,13,.75)',
@@ -249,17 +257,16 @@ export function Skills() {
                     animate={{
                       opacity: faded ? 0.18 : 1,
                       scale: hover === n.name ? 1.12 : 1,
-                      y: [0, i % 2 ? -4 : 4, 0],
                     }}
                     transition={{
                       opacity: { duration: 0.4 },
                       scale: { type: 'spring', stiffness: 400, damping: 25 },
-                      y: { duration: 5 + (i % 5), repeat: Infinity, ease: 'easeInOut' },
                     }}
                   >
                     <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: CAT_COLOR[n.category] }} />
                     {n.name}
                   </motion.button>
+                  </span>
                 </div>
               )
             })}

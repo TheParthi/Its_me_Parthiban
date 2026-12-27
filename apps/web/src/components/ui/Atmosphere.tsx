@@ -16,10 +16,20 @@ export function Atmosphere() {
   const [hover, setHover] = useState(false)
 
   useEffect(() => {
-    const root = document.documentElement
+    // The light is moved by transform, at most once per frame. (It used to set
+    // custom properties on <html>, which restyled the whole page on every move.)
+    let px = 0
+    let py = 0
+    let raf = 0
+    const paint = () => {
+      raf = 0
+      const light = document.querySelector<HTMLElement>('.cursor-light')
+      if (light) light.style.transform = `translate3d(${px}px, ${py}px, 0)`
+    }
     const move = (e: PointerEvent) => {
-      root.style.setProperty('--mx', `${e.clientX}px`)
-      root.style.setProperty('--my', `${e.clientY}px`)
+      px = e.clientX
+      py = e.clientY
+      if (!raf) raf = requestAnimationFrame(paint)
       x.set(e.clientX)
       y.set(e.clientY)
     }
@@ -30,6 +40,7 @@ export function Atmosphere() {
     window.addEventListener('pointermove', move, { passive: true })
     window.addEventListener('pointerover', over, { passive: true })
     return () => {
+      cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerover', over)
     }

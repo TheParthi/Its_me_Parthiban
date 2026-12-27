@@ -45,8 +45,18 @@ export function startDotField(root: HTMLElement, host: HTMLElement, cols: number
 
   // A single dot lighting up under the cursor.
   let last = -1
+  let pending: PointerEvent | null = null
+  let raf = 0
   const onMove = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return
+    pending = e
+    // One layout read and at most one new tween per frame.
+    if (!raf) raf = requestAnimationFrame(light)
+  }
+  const light = () => {
+    raf = 0
+    const e = pending
+    if (!e) return
     const { col, row } = cellAt(e.clientX, e.clientY)
     const i = row * cols + col
     if (i === last || !dots[i]) return
@@ -78,6 +88,7 @@ export function startDotField(root: HTMLElement, host: HTMLElement, cols: number
   return () => {
     window.clearTimeout(first)
     window.clearInterval(idle)
+    cancelAnimationFrame(raf)
     io.disconnect()
     host.removeEventListener('pointermove', onMove)
     host.removeEventListener('pointerdown', onDown)

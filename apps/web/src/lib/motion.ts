@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { getPerfTier, subscribePerf } from './perf'
 
 export const EASE = [0.16, 1, 0.3, 1] as const
 
@@ -62,3 +63,7 @@ export function useCanRender3D() {
   })
   return desktop && !reduced && webgl
 }
+
+/** 'low' on weak devices: keep every animation, but render it more cheaply. */
+export const usePerfTier = () => useSyncExternalStore(subscribePerf, getPerfTier, () => 'high' as const)
+export const useLowPerf = () => usePerfTier() === 'low'

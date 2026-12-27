@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { startDotField } from '../../lib/dotfield'
-import { useReducedMotion } from '../../lib/motion'
+import { useLowPerf, useReducedMotion } from '../../lib/motion'
 
 /**
  * Hero backdrop: a grid of dots that ripples (Anime.js). With reduced motion
@@ -9,15 +9,17 @@ import { useReducedMotion } from '../../lib/motion'
 export function DotField() {
   const ref = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
+  // Weak devices get a sparser field: same ripples, far fewer elements to animate.
+  const low = useLowPerf()
   const [grid, setGrid] = useState({ cols: 0, rows: 0 })
 
-  // About 560 dots at most, never closer than 40px, so phones stay smooth.
+  // About 560 dots at most (240 on weak devices), never closer than 40px.
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const measure = () => {
       const { width, height } = el.getBoundingClientRect()
-      const cell = Math.max(40, Math.sqrt((width * height) / 560))
+      const cell = Math.max(low ? 48 : 40, Math.sqrt((width * height) / (low ? 240 : 560)))
       const cols = Math.max(1, Math.round(width / cell))
       const rows = Math.max(1, Math.round(height / cell))
       setGrid((g) => (g.cols === cols && g.rows === rows ? g : { cols, rows }))
@@ -26,7 +28,7 @@ export function DotField() {
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [low])
 
   useEffect(() => {
     const el = ref.current

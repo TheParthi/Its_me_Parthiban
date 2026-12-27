@@ -28,8 +28,20 @@ function useActiveSection(navIds: string[]) {
       setActive(current)
     }
     on()
-    window.addEventListener('scroll', on, { passive: true })
-    return () => window.removeEventListener('scroll', on)
+    // Layout is read at most once per frame, not on every scroll event.
+    let raf = 0
+    const onScroll = () => {
+      if (!raf)
+        raf = requestAnimationFrame(() => {
+          raf = 0
+          on()
+        })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [key])
   return active
 }

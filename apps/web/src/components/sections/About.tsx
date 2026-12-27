@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useContent } from '../../content/context'
 import { safeHref } from '../../content/format'
 import { headingSize, PAD_DEFAULT, SectionBackdrop, sectionAttrs, useSection } from '../../content/sections'
-import { EASE, useReducedMotion } from '../../lib/motion'
+import { EASE, useLowPerf, useReducedMotion } from '../../lib/motion'
 import { aboutMotion, useAnime } from '../../lib/sections'
 import { Reveal, SectionLabel, SplitHeading } from '../ui/Reveal'
 
@@ -23,6 +23,7 @@ interface PortraitProps {
 function SignalPortrait({ name, initials, degree, school, photo }: PortraitProps) {
   const ref = useRef<HTMLCanvasElement>(null)
   const reduced = useReducedMotion()
+  const low = useLowPerf()
   const photoUrl = safeHref(photo?.url)
 
   useEffect(() => {
@@ -35,7 +36,11 @@ function SignalPortrait({ name, initials, degree, school, photo }: PortraitProps
     let visible = true
     let running = false
     const pointer = { x: -1, y: -1 }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    // Weak devices draw at 1x and ~30fps; the motion itself is unchanged.
+    const dpr = Math.min(window.devicePixelRatio || 1, low ? 1 : 2)
+    const frameGap = low ? 32 : 0
+    let lastDraw = 0
+    let client = { x: -1, y: -1 }
 
     const resize = () => {
       const r = canvas.getBoundingClientRect()
@@ -51,10 +56,10 @@ function SignalPortrait({ name, initials, degree, school, photo }: PortraitProps
     })
     io.observe(canvas)
 
+    // Only the client position is stored here; it is mapped onto the canvas
+    // once per drawn frame instead of reading layout on every pointer event.
     const move = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect()
-      pointer.x = (e.clientX - r.left) / r.width
-      pointer.y = (e.clientY - r.top) / r.height
+      client = { x: e.clientX, y: e.clientY }
     }
     window.addEventListener('pointermove', move, { passive: true })
 
@@ -94,7 +99,15 @@ function SignalPortrait({ name, initials, degree, school, photo }: PortraitProps
     }
 
     const loop = (t: number) => {
-      draw(t)
+      if (t - lastDraw >= frameGap) {
+        lastDraw = t
+        if (client.x >= 0) {
+          const r = canvas.getBoundingClientRect()
+          pointer.x = (client.x - r.left) / r.width
+          pointer.y = (client.y - r.top) / r.height
+        }
+        draw(t)
+      }
       running = visible && !reduced
       if (running) raf = requestAnimationFrame(loop)
     }
@@ -106,7 +119,7 @@ function SignalPortrait({ name, initials, degree, school, photo }: PortraitProps
       io.disconnect()
       window.removeEventListener('pointermove', move)
     }
-  }, [reduced, photoUrl])
+  }, [reduced, photoUrl, low])
 
   return (
     <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[28px] border border-line bg-ink-2">

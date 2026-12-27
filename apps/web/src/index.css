@@ -63,6 +63,7 @@ body {
 /* Animated film grain. */
 .grain {
   position: fixed;
+  will-change: transform;
   inset: -50%;
   z-index: 60;
   pointer-events: none;
@@ -81,14 +82,23 @@ body {
 @media (max-width: 767px) {
   .grain { display: none; }
 }
+/* Weak devices: the grain keeps its look but shifts less often. */
+html[data-perf='low'] .grain { animation-timing-function: steps(5); animation-duration: 10s; }
 
 /* Light that follows the cursor. */
 .cursor-light {
   position: fixed;
-  inset: 0;
+  left: 0;
+  top: 0;
+  width: 1200px;
+  height: 1200px;
+  margin: -600px 0 0 -600px;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(600px circle at var(--mx) var(--my), rgba(139, 92, 246, 0.07), transparent 60%);
+  /* Moved with transform from script, so following the cursor never repaints. */
+  transform: translate3d(50vw, 30vh, 0);
+  will-change: transform;
+  background: radial-gradient(600px circle at center, rgba(139, 92, 246, 0.07), transparent 60%);
 }
 
 .text-gradient {
@@ -129,6 +139,22 @@ body {
 
 .marquee { animation: marquee 40s linear infinite; }
 @keyframes marquee { to { transform: translateX(-50%); } }
+
+/* Skills constellation: each node bobs gently (compositor-only transform). */
+.skill-bob { animation: skill-bob 5s ease-in-out infinite; }
+@keyframes skill-bob { 50% { transform: translateY(var(--bob, 4px)); } }
+
+.scroll-cue { animation: scroll-cue 1.6s ease-in-out infinite; }
+@keyframes scroll-cue { from { transform: translateY(-12px); } to { transform: translateY(40px); } }
+
+/* Weak devices: SVG loops (pulses, dashed flows) cannot run on the GPU, so
+   each frame is a repaint. They keep playing, but repaint ~20 times a second. */
+html[data-perf='low'] .pulse-ring { animation-timing-function: steps(44); }
+html[data-perf='low'] .flow { animation-timing-function: steps(24); }
+html[data-perf='low'] .scan { animation-timing-function: steps(64); }
+
+/* Looping animations pause while their section is off-screen (lib/offscreen.ts). */
+[data-offscreen] *, [data-offscreen] *::before, [data-offscreen] *::after { animation-play-state: paused !important; }
 
 /* Custom cursor only for fine pointers. */
 @media (hover: hover) and (pointer: fine) {

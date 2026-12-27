@@ -4,7 +4,7 @@ Public portfolio + a CMS "Control Center" to manage it, sharing one backend.
 
 | Path | What |
 |---|---|
-| `apps/web` | Public portfolio (React, Three.js). Reads published content from the API; falls back to the bundled content in `src/data` when no API is configured. Live: https://theparthi.github.io/Its_me_Parthiban/ |
+| `apps/web` | Public portfolio (React, Three.js). Reads published content from the API; falls back to the bundled content in `src/data` when no API is configured. Live: https://parthiban.pages.dev (Cloudflare Pages) |
 | `apps/admin` | Admin dashboard (React). Served by the API at `/admin` in production. |
 | `apps/api` | NestJS REST API: auth, RBAC, content with drafts/versions, media, analytics, contact, audit. Swagger at `/api/docs`. |
 | `packages/shared` | Zod schemas and types shared by all three — the single source of truth for validation. |
@@ -56,4 +56,4 @@ reports, and the contact form.
 
 ## Deploying
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The public site deploys with `npm run deploy:web`.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The public site is hosted on Cloudflare Pages (project `parthiban`). To publish, run from `apps/web`: `npm run build`, then `npx wrangler pages deploy dist --project-name parthiban --branch main`. (`npm run deploy:web` still publishes the older GitHub Pages copy.)

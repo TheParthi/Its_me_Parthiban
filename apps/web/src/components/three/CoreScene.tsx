@@ -1,8 +1,9 @@
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Float } from '@react-three/drei'
+import { Float, PerformanceMonitor } from '@react-three/drei'
 import { animate } from 'animejs'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { useLowPerf } from '../../lib/motion'
 
 // "Computational core": a living, liquid-metal kernel whose surface is moved
 // by noise on the graphics card, inside a holographic shell and a breathing
@@ -18,6 +19,7 @@ const fx = {
   intro: { value: 0 }, // 0 = not assembled, 1 = assembled
   pulse: { value: 0 }, // 1 right after a click, decays to 0
   hover: { value: 0 }, // 0..1, how close the cursor is to the core
+  hoverTarget: { value: 0 }, // set by pointer events, eased towards in the frame loop
   scatter: { value: 0 }, // 0..1, how far the hero has been scrolled away
 }
 
@@ -143,7 +145,7 @@ const kernelFragment = /* glsl */ `
   }
 `
 
-function Kernel() {
+function Kernel({ detail = 40 }: { detail?: number }) {
   const ref = useRef<THREE.Mesh>(null)
   const mat = useRef<THREE.ShaderMaterial>(null)
   const uniforms = useMemo(makeUniforms, [])
@@ -157,7 +159,7 @@ function Kernel() {
   })
   return (
     <mesh ref={ref}>
-      <icosahedronGeometry args={[1.02, 40]} />
+      <icosahedronGeometry args={[1.02, detail]} />
       <shaderMaterial ref={mat} vertexShader={kernelVertex} fragmentShader={kernelFragment} uniforms={uniforms} />
     </mesh>
   )
@@ -379,6 +381,8 @@ function Rig({ children }: { children: React.ReactNode }) {
   useFrame(({ pointer }, dt) => {
     fx.time.value += dt
     const k = 1 - Math.pow(0.001, dt)
+    // Cursor proximity eases here instead of starting a tween per pointer event.
+    fx.hover.value += (fx.hoverTarget.value - fx.hover.value) * (1 - Math.pow(0.004, dt))
     const scrolled = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.85)))
     fx.scatter.value += (scrolled - fx.scatter.value) * k
     if (!ref.current) return
@@ -390,25 +394,61 @@ function Rig({ children }: { children: React.ReactNode }) {
 
 export default function CoreScene() {
   const wrap = useRef<HTMLDivElement>(null)
+  const low = useLowPerf()
+  // Rendering pauses while the hero is off-screen or the tab is hidden.
+  const [active, setActive] = useState(true)
+  // Resolution can step down at runtime if frames start dropping.
+  const cap = Math.min(window.devicePixelRatio || 1, low ? 1 : 1.75)
+  const [dpr, setDpr] = useState(cap)
+  useEffect(() => setDpr(cap), [cap])
+
+  useEffect(() => {
+    const el = wrap.current
+    if (!el) return
+    let onScreen = true
+    const update = () => setActive(onScreen && !document.hidden)
+    const io = new IntersectionObserver(([e]) => {
+      onScreen = !!e?.isIntersecting
+      update()
+    })
+    io.observe(el)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      io.disconnect()
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [])
 
   useEffect(() => {
     const hero = document.getElementById('home')
     // Assemble once, shortly after the canvas appears.
     fx.intro.value = 0
     fx.pulse.value = 0
+    fx.hover.value = 0
+    fx.hoverTarget.value = 0
     const intro = animate(fx.intro, { value: [0, 1], duration: 2600, delay: 350, ease: 'outExpo' })
     const pulse = () => animate(fx.pulse, { value: [1, 0], duration: 1600, ease: 'outExpo' })
-    // The cursor coming near the core makes the surface restless.
-    const near = (e: PointerEvent) => {
+    // The cursor coming near the core makes the surface restless. The rect is
+    // read at most once per frame, and only a target value is written.
+    let pending: PointerEvent | null = null
+    let raf = 0
+    const read = () => {
+      raf = 0
+      const e = pending
       const r = wrap.current?.getBoundingClientRect()
-      if (!r) return
+      if (!e || !r || !r.width) return
       const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) / (r.width / 2)
-      animate(fx.hover, { value: Math.max(0, 1 - d), duration: 500, ease: 'outQuad' })
+      fx.hoverTarget.value = Math.max(0, 1 - d)
+    }
+    const near = (e: PointerEvent) => {
+      pending = e
+      if (!raf) raf = requestAnimationFrame(read)
     }
     hero?.addEventListener('pointerdown', pulse, { passive: true })
     window.addEventListener('pointermove', near, { passive: true })
     return () => {
       intro.pause()
+      cancelAnimationFrame(raf)
       hero?.removeEventListener('pointerdown', pulse)
       window.removeEventListener('pointermove', near)
     }
@@ -417,21 +457,23 @@ export default function CoreScene() {
   return (
     <div ref={wrap} className="h-full w-full [mask-image:radial-gradient(circle_closest-side,#000_76%,transparent_100%)]">
       <Canvas
-        dpr={[1, 1.75]}
+        dpr={dpr}
+        frameloop={active ? 'always' : 'never'}
         camera={{ position: [0, 0, 8], fov: 42 }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: !low, alpha: true, powerPreference: 'high-performance' }}
         eventSource={document.body}
         eventPrefix="client"
       >
+        <PerformanceMonitor flipflops={2} onDecline={() => setDpr((d) => Math.max(0.75, d - 0.25))} />
         <Rig>
           <Float speed={1.2} rotationIntensity={0.25} floatIntensity={0.6}>
-            <Kernel />
+            <Kernel detail={low ? 18 : 40} />
             <Shell />
             <Lattice />
             <Ring radius={2.35} tilt={[0.35, 0, 0.2]} speed={0.35} color="#00E5FF" dots={64} />
             <Ring radius={2.7} tilt={[-0.6, 0.3, -0.1]} speed={-0.22} color="#8B5CF6" dots={90} />
           </Float>
-          <Swarm />
+          <Swarm count={low ? 1600 : 4200} />
         </Rig>
       </Canvas>
     </div>
