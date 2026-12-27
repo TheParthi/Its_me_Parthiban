@@ -302,4 +302,80 @@ showcases.push({
   ],
 })
 
+showcases.push({
+  projectId: 'party',
+  eyebrow: 'AI assistant · Chrome extension + Windows app',
+  headline: 'Select a question, press a key, read the answer.',
+  summary:
+    'An AI assistant in a Chrome side panel and in a small bar on Windows: it answers selected text, code and screenshots, turns a call into live text, and fits its answers to your resume. The screens below were captured from the public website.',
+  accent: '#4FCF80',
+  stats: [
+    { value: '2 apps', label: 'Chrome + Windows' },
+    { value: '5', label: 'AI providers, with fallback' },
+    { value: 'FastAPI', label: 'Python API' },
+    { value: 'Live', label: 'Public website' },
+  ],
+  apps: [
+    {
+      id: 'party-web',
+      name: 'Party AI',
+      audience: 'Website',
+      kind: 'web',
+      dir: 'party',
+      meta: 'Chrome MV3 · Tauri 2 · FastAPI',
+      links: [
+        { label: 'Open the live site', sub: 'partyai.pages.dev', href: 'https://partyai.pages.dev' },
+        { label: 'Source code', sub: 'GitHub', href: 'https://github.com/TheParthi/party_ai' },
+      ],
+      ui: [
+        { file: 'hero.webp', caption: 'Home — select a question on the demo page, press Alt + A, the answer opens below it' },
+        { file: 'on-a-page.webp', caption: 'Ten keys on a page: translate, explain, summarise, rewrite and more' },
+        { file: 'windows-app.webp', caption: 'Windows app — a bar at the top of the screen: Capture answers what is on screen, Listen writes down a call' },
+        { file: 'which-one.webp', caption: 'Browser extension or Windows app — what each one does' },
+        { file: 'pricing.webp', caption: 'Plans for each product, starting free' },
+        { file: 'keys.webp', caption: 'Help — every shortcut, and each one can be changed' },
+      ],
+      shots: [],
+    },
+  ],
+})
+
+showcases.push({
+  projectId: 'odyssey',
+  eyebrow: 'Learning platform · Live on Cloudflare Pages',
+  headline: 'Practise software engineering. Watch every line run.',
+  summary:
+    'A free place to learn and practise software engineering: write real code, run it in the browser and watch what each line did — SQL on a real PostgreSQL inside the page, data structures and algorithms, system design and low-level design. The screens below were captured from the public pages of the live site.',
+  accent: '#FFD257',
+  stats: [
+    { value: '2,140', label: 'Problems' },
+    { value: '6', label: 'Studios' },
+    { value: 'PGlite', label: 'PostgreSQL in the browser' },
+    { value: 'Free', label: 'Cloudflare Pages' },
+  ],
+  apps: [
+    {
+      id: 'odyssey-web',
+      name: 'Odyssey',
+      audience: 'Website',
+      kind: 'web',
+      dir: 'odyssey',
+      meta: 'React · PGlite · Three.js',
+      links: [
+        { label: 'Open the live site', sub: 'odyssey-tech.pages.dev', href: 'https://odyssey-tech.pages.dev' },
+        { label: 'Source code', sub: 'GitHub', href: 'https://github.com/TheParthi/Odyssey' },
+      ],
+      ui: [
+        { file: 'hero.webp', caption: 'Home — a bubble sort runs in 3D beside its code, one step at a time' },
+        { file: 'studios.webp', caption: 'Six studios: SQL, data structures, programming, system design, low-level design, Git' },
+        { file: 'method.webp', caption: 'Every problem: write the code, run it on the tests, watch it step by step' },
+        { file: 'network.webp', caption: 'A sorting network drawn from the run — the filled links are the swaps for this input' },
+        { file: 'counted.webp', caption: '2,140 problems, 42 lessons, 4 languages, nothing to pay' },
+        { file: 'signin.webp', caption: 'Sign in with Google or email, beside a program running step by step' },
+      ],
+      shots: [],
+    },
+  ],
+})
+
 export const showcaseFor =(projectId: string) => showcases.find((s) => s.projectId === projectId)

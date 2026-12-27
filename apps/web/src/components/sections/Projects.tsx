@@ -310,7 +310,7 @@ export function Projects() {
           <Reveal className="self-end lg:col-span-4 lg:col-start-9">
             <p className="text-[15px] leading-relaxed text-mute">
               {view.description ||
-                'Six projects, from five apps live on Google Play and two full-stack web products to research on the edge. Browse the real store screenshots, or open a project for the architecture and the hard parts.'}
+                'Eight projects: an AI assistant for Chrome and Windows, five apps live on Google Play, three full-stack web products and research on the edge. Browse the real screenshots, or open a project for the architecture and the hard parts.'}
             </p>
           </Reveal>
         </div>
